@@ -39,7 +39,15 @@ export class PetRenderer {
     this.sprite.anchor.set(0.5, 1);
     this.sprite.x = VIEW_W / 2;
     this.sprite.y = VIEW_H;
+    this.sprite.eventMode = "static";
+    this.sprite.cursor = "grab";
+    this.app.stage.eventMode = "static";
     this.app.stage.addChild(this.sprite);
+  }
+
+  /** Hit target for drag/grab pointer wiring. */
+  getSprite(): Sprite {
+    return this.sprite;
   }
 
   static async create(app: Application): Promise<PetRenderer> {

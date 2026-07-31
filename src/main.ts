@@ -1,7 +1,10 @@
 import "./styles.css";
 import { Application } from "pixi.js";
 import { loadConfig, type AppConfig } from "./app/config";
+import { BehaviorFsm } from "./pet/BehaviorFsm";
+import { DragGrabController } from "./pet/DragGrabController";
 import { PetRenderer } from "./pet/PetRenderer";
+import { Roamer } from "./pet/Roamer";
 import { SpeechQueue } from "./speech/SpeechQueue";
 import { SpeechBubble } from "./ui/SpeechBubble";
 
@@ -36,10 +39,29 @@ async function boot(): Promise<void> {
   });
 
   const queue = new SpeechQueue();
+  const fsm = new BehaviorFsm();
+  const roamer = new Roamer({
+    fsm,
+    pet,
+    getRoamEnabled: () => config.roamEnabled,
+  });
+  const dragGrab = new DragGrabController({
+    fsm,
+    pet,
+    queue,
+    getPersonality: () => pet.getPersonality(),
+    roamer,
+  });
+  dragGrab.attach(pet.getSprite());
+
   let shownText = "";
 
   app.ticker.add(() => {
-    const current = queue.tick(performance.now());
+    const now = performance.now();
+    roamer.tick(now);
+    dragGrab.tick(now);
+
+    const current = queue.tick(now);
     const canShow =
       !!current && !config.muted && config.bubblesEnabled && !!current.text;
 
