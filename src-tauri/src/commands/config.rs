@@ -1,7 +1,7 @@
 use serde::{Deserialize, Serialize};
 use std::fs;
-use tauri::{AppHandle, Manager};
 use tauri::path::BaseDirectory;
+use tauri::{AppHandle, Manager, Runtime};
 
 const VALID_PERSONALITIES: &[&str] = &["intj", "esfp"];
 const VALID_FREQUENCIES: &[&str] = &["rare", "normal", "dense"];
@@ -42,14 +42,14 @@ impl AppConfig {
     }
 }
 
-fn config_path(app: &AppHandle) -> Result<std::path::PathBuf, String> {
+fn config_path<R: Runtime>(app: &AppHandle<R>) -> Result<std::path::PathBuf, String> {
     app.path()
         .resolve("config.json", BaseDirectory::AppConfig)
         .map_err(|e| e.to_string())
 }
 
 #[tauri::command]
-pub fn load_config(app: AppHandle) -> Result<AppConfig, String> {
+pub fn load_config<R: Runtime>(app: AppHandle<R>) -> Result<AppConfig, String> {
     let path = config_path(&app)?;
     if !path.exists() {
         return Ok(AppConfig::default());
@@ -60,7 +60,7 @@ pub fn load_config(app: AppHandle) -> Result<AppConfig, String> {
 }
 
 #[tauri::command]
-pub fn save_config(app: AppHandle, cfg: AppConfig) -> Result<(), String> {
+pub fn save_config<R: Runtime>(app: AppHandle<R>, cfg: AppConfig) -> Result<(), String> {
     let path = config_path(&app)?;
     if let Some(parent) = path.parent() {
         fs::create_dir_all(parent).map_err(|e| e.to_string())?;
