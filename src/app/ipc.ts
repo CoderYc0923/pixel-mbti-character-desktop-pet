@@ -9,3 +9,8 @@ export function invokeLoadConfig(): Promise<AppConfig> {
 export function invokeSaveConfig(cfg: AppConfig): Promise<void> {
   return invoke("save_config", { cfg });
 }
+
+/** Foreground OS window title (Rust `get_active_window_title`). */
+export function invokeGetActiveWindowTitle(): Promise<string> {
+  return invoke<string>("get_active_window_title");
+}

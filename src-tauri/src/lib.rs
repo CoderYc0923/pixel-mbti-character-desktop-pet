@@ -1,5 +1,6 @@
 mod commands;
 
+use commands::active_window::get_active_window_title;
 use commands::config::{load_config, save_config};
 
 // Learn more about Tauri commands at https://tauri.app/develop/calling-rust/
@@ -12,7 +13,12 @@ fn greet(name: &str) -> String {
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
-        .invoke_handler(tauri::generate_handler![greet, load_config, save_config])
+        .invoke_handler(tauri::generate_handler![
+            greet,
+            load_config,
+            save_config,
+            get_active_window_title
+        ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
 }

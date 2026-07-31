@@ -5,12 +5,14 @@ import { BehaviorFsm } from "./pet/BehaviorFsm";
 import { DragGrabController } from "./pet/DragGrabController";
 import { PetRenderer } from "./pet/PetRenderer";
 import { Roamer } from "./pet/Roamer";
+import { invokeGetActiveWindowTitle } from "./app/ipc";
 import { getDayType } from "./calendar/dayType";
 import { getTimeSlot } from "./calendar/timeSlot";
-import { pickChatter } from "./speech/lines";
+import { pickChatter, pickScene } from "./speech/lines";
 import { SpeechQueue } from "./speech/SpeechQueue";
 import { startSpeechScheduler } from "./speech/SpeechScheduler";
 import { SpeechBubble } from "./ui/SpeechBubble";
+import { matchTitle } from "./windowScene/matchTitle";
 
 const VIEW_W = 160;
 const VIEW_H = 200;
@@ -66,6 +68,9 @@ async function boot(): Promise<void> {
     getTimeSlot,
     pickChatter,
     getPetState: () => fsm.state,
+    getActiveWindowTitle: invokeGetActiveWindowTitle,
+    matchTitle,
+    pickScene,
   });
 
   let shownText = "";
