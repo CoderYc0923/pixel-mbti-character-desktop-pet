@@ -1,15 +1,16 @@
 import { Application, Assets, Sprite, Texture } from "pixi.js";
 import type { MbtiId, PetState } from "../app/types";
+import { getFrameFallbackUrls } from "./resolveFrameUrl";
 
 const VIEW_W = 160;
 const VIEW_H = 200;
 const DISPLAY_HEIGHT = 120;
 
-const STATE_FRAME: Record<PetState, string> = {
-  idle: "idle_00.png",
-  walk: "walk_00.png",
-  grabbed: "grab_00.png",
-  release: "release_00.png",
+const STATE_ACTION: Record<PetState, string> = {
+  idle: "idle",
+  walk: "walk",
+  grabbed: "grab",
+  release: "release",
 };
 
 async function tryLoad(url: string): Promise<Texture | null> {
@@ -22,6 +23,16 @@ async function tryLoad(url: string): Promise<Texture | null> {
   } catch {
     return null;
   }
+}
+
+async function loadFirstAvailable(
+  urls: readonly string[],
+): Promise<Texture | null> {
+  for (const url of urls) {
+    const texture = await tryLoad(url);
+    if (texture) return texture;
+  }
+  return null;
 }
 
 /** Pixi sprite shell for the pet: personality textures, state swap, facing. */
@@ -55,21 +66,24 @@ export class PetRenderer {
   }
 
   async setPersonality(id: MbtiId): Promise<void> {
+    // Feet stay at bottom-center: anchor (0.5, 1) and sprite x/y are unchanged.
     this.personality = id;
     this.stateTextures.clear();
 
-    const base = `/characters/${id}`;
-    const portrait = (await tryLoad(`${base}/portrait.png`)) ?? Texture.EMPTY;
-    const idle = (await tryLoad(`${base}/idle_00.png`)) ?? portrait;
+    const portrait =
+      (await tryLoad(`/characters/${id}/portrait.png`)) ?? Texture.EMPTY;
+
+    const idle = (await loadFirstAvailable(getFrameFallbackUrls(id, "idle", 0))) ?? portrait;
 
     this.portrait = portrait;
     this.idle = idle;
     this.stateTextures.set("idle", idle);
 
-    // Prefetch known frames; missing ones fall back to idle/portrait in setState.
-    for (const state of Object.keys(STATE_FRAME) as PetState[]) {
+    for (const state of Object.keys(STATE_ACTION) as PetState[]) {
       if (state === "idle") continue;
-      const tex = await tryLoad(`${base}/${STATE_FRAME[state]}`);
+      const tex = await loadFirstAvailable(
+        getFrameFallbackUrls(id, STATE_ACTION[state], 0),
+      );
       if (tex) this.stateTextures.set(state, tex);
     }
 
