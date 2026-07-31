@@ -5,7 +5,11 @@ import { BehaviorFsm } from "./pet/BehaviorFsm";
 import { DragGrabController } from "./pet/DragGrabController";
 import { PetRenderer } from "./pet/PetRenderer";
 import { Roamer } from "./pet/Roamer";
+import { getDayType } from "./calendar/dayType";
+import { getTimeSlot } from "./calendar/timeSlot";
+import { pickChatter } from "./speech/lines";
 import { SpeechQueue } from "./speech/SpeechQueue";
+import { startSpeechScheduler } from "./speech/SpeechScheduler";
 import { SpeechBubble } from "./ui/SpeechBubble";
 
 const VIEW_W = 160;
@@ -53,6 +57,16 @@ async function boot(): Promise<void> {
     roamer,
   });
   dragGrab.attach(pet.getSprite());
+
+  startSpeechScheduler({
+    getConfig: () => config,
+    queue,
+    now: () => performance.now(),
+    getDayType,
+    getTimeSlot,
+    pickChatter,
+    getPetState: () => fsm.state,
+  });
 
   let shownText = "";
 
