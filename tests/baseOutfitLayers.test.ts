@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { getBaseParts } from "../src/pet/procedural/baseParts";
+import { getOutfit } from "../src/pet/procedural/outfits";
 import { YYH_MALE, YYH_FEMALE } from "../src/pet/procedural/yyhMetrics";
 
 function assertPartSize(part: { w: number; rows: readonly string[] }, w: number, h: number) {
@@ -27,5 +28,21 @@ describe("baseParts", () => {
   it("female base uses female head metrics", () => {
     const head = getBaseParts("female").head!;
     assertPartSize(head, YYH_FEMALE.head.w, YYH_FEMALE.head.h);
+  });
+});
+
+describe("outfits", () => {
+  it("yusuke is male-coded and has hair + torso parts", () => {
+    const o = getOutfit("yusuke");
+    expect(o.gender).toBe("male");
+    expect(o.parts.hair).toBeDefined();
+    expect(o.parts.torso).toBeDefined();
+  });
+
+  it("genkai is female-coded and has hair + torso parts", () => {
+    const o = getOutfit("genkai");
+    expect(o.gender).toBe("female");
+    expect(o.parts.hair).toBeDefined();
+    expect(o.parts.torso).toBeDefined();
   });
 });
