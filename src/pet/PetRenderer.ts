@@ -1,64 +1,37 @@
-import { Application, Assets, Sprite, Texture } from "pixi.js";
-import type { MbtiId, PetState } from "../app/types";
-import { getFrameFallbackUrls } from "./resolveFrameUrl";
+import { Application, Container, Rectangle } from "pixi.js";
+import type { MbtiId, PetGender, PetState, SampleOutfitId } from "../app/types";
+import { ProceduralPet } from "./procedural/ProceduralPet";
+import { PET_ROOT_OFFSET_Y, VIEW_H, VIEW_W } from "./viewport";
 
-const VIEW_W = 160;
-const VIEW_H = 200;
-const DISPLAY_HEIGHT = 120;
-
-const STATE_ACTION: Record<PetState, string> = {
-  idle: "idle",
-  walk: "walk",
-  grabbed: "grab",
-  release: "release",
-};
-
-async function tryLoad(url: string): Promise<Texture | null> {
-  try {
-    const texture = await Assets.load<Texture>(url);
-    if (texture?.source) {
-      texture.source.scaleMode = "nearest";
-    }
-    return texture;
-  } catch {
-    return null;
-  }
-}
-
-async function loadFirstAvailable(
-  urls: readonly string[],
-): Promise<Texture | null> {
-  for (const url of urls) {
-    const texture = await tryLoad(url);
-    if (texture) return texture;
-  }
-  return null;
-}
-
-/** Pixi sprite shell for the pet: personality textures, state swap, facing. */
+/**
+ * Pet display facade: procedural skeleton pet (no runtime action PNGs).
+ * Keep setState / setFacing / setPersonality / setGender for FSM, roam, and drag.
+ */
 export class PetRenderer {
-  private readonly sprite: Sprite;
+  private readonly procedural: ProceduralPet;
   private personality: MbtiId = "intj";
+  private gender: PetGender = "male";
+  private outfitId: SampleOutfitId = "yusuke";
   private state: PetState = "idle";
-  private facing: 1 | -1 = 1;
-  private portrait: Texture = Texture.EMPTY;
-  private idle: Texture = Texture.EMPTY;
-  private stateTextures = new Map<PetState, Texture>();
 
   private constructor(private readonly app: Application) {
-    this.sprite = new Sprite(Texture.EMPTY);
-    this.sprite.anchor.set(0.5, 1);
-    this.sprite.x = VIEW_W / 2;
-    this.sprite.y = VIEW_H;
-    this.sprite.eventMode = "static";
-    this.sprite.cursor = "grab";
+    this.procedural = new ProceduralPet();
+    this.procedural.root.x = VIEW_W / 2;
+    this.procedural.root.y = VIEW_H - PET_ROOT_OFFSET_Y;
+    // hitArea stays in model pixels (set inside ProceduralPet); scaled with root
     this.app.stage.eventMode = "static";
-    this.app.stage.addChild(this.sprite);
+    this.app.stage.hitArea = new Rectangle(0, 0, VIEW_W, VIEW_H);
+    this.app.stage.addChild(this.procedural.root);
   }
 
-  /** Hit target for drag/grab pointer wiring. */
-  getSprite(): Sprite {
-    return this.sprite;
+  /** Interactive target for drag/grab (Container, not PNG Sprite). */
+  getInteractive(): Container {
+    return this.procedural.getInteractive();
+  }
+
+  /** @deprecated Use getInteractive(); kept for call-site compatibility. */
+  getSprite(): Container {
+    return this.getInteractive();
   }
 
   static async create(app: Application): Promise<PetRenderer> {
@@ -66,65 +39,48 @@ export class PetRenderer {
   }
 
   async setPersonality(id: MbtiId): Promise<void> {
-    // Feet stay at bottom-center: anchor (0.5, 1) and sprite x/y are unchanged.
     this.personality = id;
-    this.stateTextures.clear();
+    this.procedural.setPersonality(id);
+  }
 
-    const portrait =
-      (await tryLoad(`/characters/${id}/portrait.png`)) ?? Texture.EMPTY;
+  setGender(gender: PetGender): void {
+    this.gender = gender;
+    this.procedural.setGender(gender);
+  }
 
-    const idle = (await loadFirstAvailable(getFrameFallbackUrls(id, "idle", 0))) ?? portrait;
-
-    this.portrait = portrait;
-    this.idle = idle;
-    this.stateTextures.set("idle", idle);
-
-    for (const state of Object.keys(STATE_ACTION) as PetState[]) {
-      if (state === "idle") continue;
-      const tex = await loadFirstAvailable(
-        getFrameFallbackUrls(id, STATE_ACTION[state], 0),
-      );
-      if (tex) this.stateTextures.set(state, tex);
-    }
-
-    this.applyTexture();
+  setOutfit(id: SampleOutfitId): void {
+    this.outfitId = id;
+    this.procedural.setOutfit(id);
+    this.gender = this.procedural.getGender();
   }
 
   setState(state: PetState): void {
     this.state = state;
-    this.applyTexture();
+    this.procedural.setState(state, performance.now());
   }
 
   setFacing(dir: 1 | -1): void {
-    this.facing = dir;
-    this.applyScale();
+    this.procedural.setFacing(dir);
   }
 
   getPersonality(): MbtiId {
     return this.personality;
   }
 
+  getGender(): PetGender {
+    return this.gender;
+  }
+
+  getOutfit(): SampleOutfitId {
+    return this.outfitId;
+  }
+
   getState(): PetState {
     return this.state;
   }
 
-  private applyTexture(): void {
-    const tex =
-      this.stateTextures.get(this.state) ??
-      this.idle ??
-      this.portrait ??
-      Texture.EMPTY;
-    this.sprite.texture = tex;
-    this.applyScale();
-  }
-
-  private applyScale(): void {
-    const h = this.sprite.texture.height;
-    if (!h) {
-      this.sprite.scale.set(this.facing, 1);
-      return;
-    }
-    const s = DISPLAY_HEIGHT / h;
-    this.sprite.scale.set(this.facing * s, s);
+  /** Advance skeleton animation; call from the app ticker. */
+  tick(nowMs: number = performance.now()): void {
+    this.procedural.tick(nowMs);
   }
 }

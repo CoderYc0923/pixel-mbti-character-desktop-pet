@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { getBaseParts } from "../src/pet/procedural/baseParts";
+import { resolveAppearance } from "../src/pet/procedural/composeAppearance";
 import { getOutfit } from "../src/pet/procedural/outfits";
 import { YYH_MALE, YYH_FEMALE } from "../src/pet/procedural/yyhMetrics";
 
@@ -44,5 +45,14 @@ describe("outfits", () => {
     expect(o.gender).toBe("female");
     expect(o.parts.hair).toBeDefined();
     expect(o.parts.torso).toBeDefined();
+  });
+});
+
+describe("resolveAppearance", () => {
+  it("resolveAppearance pairs yusuke with male base", () => {
+    const a = resolveAppearance("yusuke");
+    expect(a.gender).toBe("male");
+    expect(a.base.head).toBeDefined();
+    expect(a.outfit.parts.hair).toBeDefined();
   });
 });
