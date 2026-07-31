@@ -8,7 +8,7 @@ export class BehaviorFsm {
   private grabEngaged = false;
 
   onPointerDown(now: number): void {
-    if (this.state === "release") return;
+    if (this.state === "release" || this.state === "grabbed") return;
     this.pointerDownAt = now;
     this.grabEngaged = false;
   }

@@ -39,6 +39,17 @@ describe("BehaviorFsm", () => {
     expect(fsm.state).toBe("grabbed");
   });
 
+  it("ignores pointer down while grabbed so grab stays engaged on up", () => {
+    const fsm = new BehaviorFsm();
+    fsm.onPointerDown(0);
+    fsm.pollPointer(GRAB_MS);
+    expect(fsm.state).toBe("grabbed");
+    fsm.onPointerDown(GRAB_MS + 100);
+    const result = fsm.onPointerUp(GRAB_MS + 200);
+    expect(result.engagedGrab).toBe(true);
+    expect(fsm.state).toBe("release");
+  });
+
   it("ignores pointer down while in release", () => {
     const fsm = new BehaviorFsm();
     fsm.onPointerDown(0);
