@@ -4,12 +4,15 @@ use tauri::path::BaseDirectory;
 use tauri::{AppHandle, Manager, Runtime};
 
 const VALID_PERSONALITIES: &[&str] = &["intj", "esfp"];
+const VALID_GENDERS: &[&str] = &["male", "female"];
 const VALID_FREQUENCIES: &[&str] = &["rare", "normal", "dense"];
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct AppConfig {
     pub personality: String,
+    #[serde(default = "default_gender")]
+    pub gender: String,
     pub muted: bool,
     pub bubbles_enabled: bool,
     pub roam_enabled: bool,
@@ -17,10 +20,15 @@ pub struct AppConfig {
     pub visible: bool,
 }
 
+fn default_gender() -> String {
+    "male".into()
+}
+
 impl Default for AppConfig {
     fn default() -> Self {
         Self {
             personality: "intj".into(),
+            gender: "male".into(),
             muted: false,
             bubbles_enabled: true,
             roam_enabled: true,
@@ -34,6 +42,9 @@ impl AppConfig {
     fn sanitize(mut self) -> Self {
         if !VALID_PERSONALITIES.contains(&self.personality.as_str()) {
             self.personality = Self::default().personality;
+        }
+        if !VALID_GENDERS.contains(&self.gender.as_str()) {
+            self.gender = Self::default().gender;
         }
         if !VALID_FREQUENCIES.contains(&self.frequency.as_str()) {
             self.frequency = Self::default().frequency;

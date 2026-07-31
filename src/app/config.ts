@@ -1,7 +1,9 @@
-import type { MbtiId, SpeechFrequency } from "./types";
+import type { MbtiId, PetGender, SpeechFrequency } from "./types";
 
 export interface AppConfig {
   personality: MbtiId;
+  /** Same personality uses different sprites per gender. */
+  gender: PetGender;
   muted: boolean;
   bubblesEnabled: boolean;
   roamEnabled: boolean;
@@ -11,6 +13,7 @@ export interface AppConfig {
 
 export const DEFAULT_CONFIG: AppConfig = {
   personality: "intj",
+  gender: "male",
   muted: false,
   bubblesEnabled: true,
   roamEnabled: true,
@@ -19,17 +22,22 @@ export const DEFAULT_CONFIG: AppConfig = {
 };
 
 const VALID_PERSONALITIES = new Set<MbtiId>(["intj", "esfp"]);
+const VALID_GENDERS = new Set<PetGender>(["male", "female"]);
 const VALID_FREQUENCIES = new Set<SpeechFrequency>(["rare", "normal", "dense"]);
 
 function isValidPersonality(value: unknown): value is MbtiId {
   return typeof value === "string" && VALID_PERSONALITIES.has(value as MbtiId);
 }
 
+function isValidGender(value: unknown): value is PetGender {
+  return typeof value === "string" && VALID_GENDERS.has(value as PetGender);
+}
+
 function isValidFrequency(value: unknown): value is SpeechFrequency {
   return typeof value === "string" && VALID_FREQUENCIES.has(value as SpeechFrequency);
 }
 
-/** Normalize loaded config: invalid personality/frequency fall back to defaults. */
+/** Normalize loaded config: invalid personality/gender/frequency fall back to defaults. */
 export function sanitizeConfig(raw: Partial<AppConfig>): AppConfig {
   return {
     ...DEFAULT_CONFIG,
@@ -37,6 +45,7 @@ export function sanitizeConfig(raw: Partial<AppConfig>): AppConfig {
     personality: isValidPersonality(raw.personality)
       ? raw.personality
       : DEFAULT_CONFIG.personality,
+    gender: isValidGender(raw.gender) ? raw.gender : DEFAULT_CONFIG.gender,
     frequency: isValidFrequency(raw.frequency)
       ? raw.frequency
       : DEFAULT_CONFIG.frequency,

@@ -1,7 +1,6 @@
 import type { BehaviorFsm } from "./BehaviorFsm";
 import type { PetRenderer } from "./PetRenderer";
-
-const VIEW_W = 160;
+import { VIEW_W } from "./viewport";
 const IDLE_MIN_MS = 3000;
 const IDLE_MAX_MS = 8000;
 const WALK_SPEED_PX_S = 48;
@@ -33,15 +32,16 @@ async function createTauriBridge(): Promise<WindowBridge | null> {
           ]);
           const logical = pos.toLogical(sf);
           return { x: logical.x, y: logical.y };
-        } catch {
+        } catch (err) {
+          console.warn("roamer.getLogicalPos failed", err);
           return null;
         }
       },
       async setLogicalPos(x: number, y: number) {
         try {
           await win.setPosition(new LogicalPosition(x, y));
-        } catch {
-          /* no-op outside usable Tauri window */
+        } catch (err) {
+          console.warn("roamer.setLogicalPos failed", err);
         }
       },
       async getWorkAreaLogical() {
@@ -52,7 +52,8 @@ async function createTauriBridge(): Promise<WindowBridge | null> {
           const pos = monitor.workArea.position.toLogical(sf);
           const size = monitor.workArea.size.toLogical(sf);
           return { x: pos.x, y: pos.y, width: size.width, height: size.height };
-        } catch {
+        } catch (err) {
+          console.warn("roamer.getWorkAreaLogical failed", err);
           return null;
         }
       },

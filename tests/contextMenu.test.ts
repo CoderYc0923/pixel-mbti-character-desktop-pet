@@ -15,10 +15,13 @@ function cfg(overrides: Partial<AppConfig> = {}): AppConfig {
 }
 
 describe("applyMenuAction", () => {
-  it("switches personality", () => {
+  it("switches personality and gender", () => {
     expect(
       applyMenuAction(cfg(), { type: "personality", value: "esfp" }).personality,
     ).toBe("esfp");
+    expect(
+      applyMenuAction(cfg(), { type: "gender", value: "female" }).gender,
+    ).toBe("female");
   });
 
   it("toggles mute, bubbles, roam", () => {

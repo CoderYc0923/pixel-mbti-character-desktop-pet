@@ -3,11 +3,12 @@ import {
   sanitizeConfig,
   type AppConfig,
 } from "../app/config";
-import type { MbtiId, SpeechFrequency } from "../app/types";
+import type { MbtiId, PetGender, SpeechFrequency } from "../app/types";
 
 /** Character / tray-aligned menu actions. */
 export type ContextMenuAction =
   | { type: "personality"; value: MbtiId }
+  | { type: "gender"; value: PetGender }
   | { type: "toggleMute" }
   | { type: "toggleBubbles" }
   | { type: "toggleRoam" }
@@ -25,6 +26,8 @@ export type ContextMenuItem = {
 export const DEFAULT_CONTEXT_ITEMS: ContextMenuItem[] = [
   { id: "intj", label: "INTJ", action: { type: "personality", value: "intj" } },
   { id: "esfp", label: "ESFP", action: { type: "personality", value: "esfp" } },
+  { id: "male", label: "男", action: { type: "gender", value: "male" } },
+  { id: "female", label: "女", action: { type: "gender", value: "female" } },
   { id: "mute", label: "Mute", action: { type: "toggleMute" } },
   { id: "bubbles", label: "Bubbles", action: { type: "toggleBubbles" } },
   { id: "roam", label: "Roam", action: { type: "toggleRoam" } },
@@ -41,6 +44,9 @@ export function applyMenuAction(
   switch (action.type) {
     case "personality":
       next.personality = action.value;
+      break;
+    case "gender":
+      next.gender = action.value;
       break;
     case "toggleMute":
       next.muted = !next.muted;

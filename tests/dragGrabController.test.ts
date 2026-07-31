@@ -10,7 +10,7 @@ import type { PetState } from "../src/app/types";
 
 function mockPet() {
   let state: PetState = "idle";
-  const sprite = {
+  const target = {
     eventMode: "static",
     cursor: "grab",
   };
@@ -20,7 +20,8 @@ function mockPet() {
     },
     getState: () => state,
     getPersonality: () => "intj" as const,
-    getSprite: () => sprite,
+    getInteractive: () => target,
+    getSprite: () => target,
   } as unknown as PetRenderer;
 }
 

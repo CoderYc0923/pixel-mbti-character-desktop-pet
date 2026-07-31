@@ -1,4 +1,4 @@
-//! System tray menu: personality, mute, bubbles, roam, frequency, show/hide, quit.
+//! System tray menu (Chinese): personality, gender, mute, bubbles, roam, frequency, show/hide, quit.
 
 use crate::commands::config::{load_config, save_config, AppConfig};
 use tauri::{
@@ -29,7 +29,7 @@ fn persist_and_emit<R: Runtime>(app: &AppHandle<R>, cfg: &AppConfig) {
     let _ = app.emit(EVENT_CONFIG_UPDATED, cfg);
 }
 
-/// Build tray icon + menu and wire menu events.
+/// Build tray icon + Chinese menu and wire menu events.
 pub fn setup_tray(app: &tauri::App) -> tauri::Result<()> {
     let handle = app.handle().clone();
     let cfg = load_config(handle.clone()).unwrap_or_default();
@@ -37,7 +37,7 @@ pub fn setup_tray(app: &tauri::App) -> tauri::Result<()> {
     let intj = CheckMenuItem::with_id(
         app,
         "personality_intj",
-        "INTJ",
+        "INTJ 战略家",
         true,
         cfg.personality == "intj",
         None::<&str>,
@@ -45,7 +45,7 @@ pub fn setup_tray(app: &tauri::App) -> tauri::Result<()> {
     let esfp = CheckMenuItem::with_id(
         app,
         "personality_esfp",
-        "ESFP",
+        "ESFP 表演者",
         true,
         cfg.personality == "esfp",
         None::<&str>,
@@ -53,16 +53,40 @@ pub fn setup_tray(app: &tauri::App) -> tauri::Result<()> {
     let personality_menu = Submenu::with_id_and_items(
         app,
         "personality",
-        "Personality",
+        "切换人格",
         true,
         &[&intj, &esfp],
     )?;
 
-    let mute = CheckMenuItem::with_id(app, "mute", "Mute", true, cfg.muted, None::<&str>)?;
+    let gender_male = CheckMenuItem::with_id(
+        app,
+        "gender_male",
+        "男",
+        true,
+        cfg.gender == "male",
+        None::<&str>,
+    )?;
+    let gender_female = CheckMenuItem::with_id(
+        app,
+        "gender_female",
+        "女",
+        true,
+        cfg.gender == "female",
+        None::<&str>,
+    )?;
+    let gender_menu = Submenu::with_id_and_items(
+        app,
+        "gender",
+        "性别",
+        true,
+        &[&gender_male, &gender_female],
+    )?;
+
+    let mute = CheckMenuItem::with_id(app, "mute", "静音", true, cfg.muted, None::<&str>)?;
     let bubbles = CheckMenuItem::with_id(
         app,
         "bubbles",
-        "Bubbles",
+        "显示气泡",
         true,
         cfg.bubbles_enabled,
         None::<&str>,
@@ -70,7 +94,7 @@ pub fn setup_tray(app: &tauri::App) -> tauri::Result<()> {
     let roam = CheckMenuItem::with_id(
         app,
         "roam",
-        "Roam",
+        "自由走动",
         true,
         cfg.roam_enabled,
         None::<&str>,
@@ -79,7 +103,7 @@ pub fn setup_tray(app: &tauri::App) -> tauri::Result<()> {
     let freq_rare = CheckMenuItem::with_id(
         app,
         "freq_rare",
-        "Rare",
+        "稀少",
         true,
         cfg.frequency == "rare",
         None::<&str>,
@@ -87,7 +111,7 @@ pub fn setup_tray(app: &tauri::App) -> tauri::Result<()> {
     let freq_normal = CheckMenuItem::with_id(
         app,
         "freq_normal",
-        "Normal",
+        "正常",
         true,
         cfg.frequency == "normal",
         None::<&str>,
@@ -95,7 +119,7 @@ pub fn setup_tray(app: &tauri::App) -> tauri::Result<()> {
     let freq_dense = CheckMenuItem::with_id(
         app,
         "freq_dense",
-        "Dense",
+        "频繁",
         true,
         cfg.frequency == "dense",
         None::<&str>,
@@ -103,7 +127,7 @@ pub fn setup_tray(app: &tauri::App) -> tauri::Result<()> {
     let frequency_menu = Submenu::with_id_and_items(
         app,
         "frequency",
-        "Frequency",
+        "发言频率",
         true,
         &[&freq_rare, &freq_normal, &freq_dense],
     )?;
@@ -111,17 +135,22 @@ pub fn setup_tray(app: &tauri::App) -> tauri::Result<()> {
     let show_hide = MenuItem::with_id(
         app,
         "toggle_visible",
-        if cfg.visible { "Hide" } else { "Show" },
+        if cfg.visible {
+            "隐藏桌宠"
+        } else {
+            "显示桌宠"
+        },
         true,
         None::<&str>,
     )?;
-    let quit = MenuItem::with_id(app, "quit", "Quit", true, None::<&str>)?;
+    let quit = MenuItem::with_id(app, "quit", "退出", true, None::<&str>)?;
     let sep = PredefinedMenuItem::separator(app)?;
 
     let menu = Menu::with_items(
         app,
         &[
             &personality_menu,
+            &gender_menu,
             &mute,
             &bubbles,
             &roam,
@@ -134,6 +163,8 @@ pub fn setup_tray(app: &tauri::App) -> tauri::Result<()> {
 
     let intj_h = intj.clone();
     let esfp_h = esfp.clone();
+    let gender_male_h = gender_male.clone();
+    let gender_female_h = gender_female.clone();
     let mute_h = mute.clone();
     let bubbles_h = bubbles.clone();
     let roam_h = roam.clone();
@@ -151,7 +182,7 @@ pub fn setup_tray(app: &tauri::App) -> tauri::Result<()> {
         .icon(icon)
         .menu(&menu)
         .show_menu_on_left_click(true)
-        .tooltip("MBTI Pet")
+        .tooltip("MBTI 桌宠")
         .on_menu_event(move |app, event| {
             let mut cfg = load_config(app.clone()).unwrap_or_default();
             match event.id().as_ref() {
@@ -165,6 +196,18 @@ pub fn setup_tray(app: &tauri::App) -> tauri::Result<()> {
                     cfg.personality = "esfp".into();
                     let _ = intj_h.set_checked(false);
                     let _ = esfp_h.set_checked(true);
+                    persist_and_emit(app, &cfg);
+                }
+                "gender_male" => {
+                    cfg.gender = "male".into();
+                    let _ = gender_male_h.set_checked(true);
+                    let _ = gender_female_h.set_checked(false);
+                    persist_and_emit(app, &cfg);
+                }
+                "gender_female" => {
+                    cfg.gender = "female".into();
+                    let _ = gender_male_h.set_checked(false);
+                    let _ = gender_female_h.set_checked(true);
                     persist_and_emit(app, &cfg);
                 }
                 "mute" => {
@@ -205,7 +248,11 @@ pub fn setup_tray(app: &tauri::App) -> tauri::Result<()> {
                 }
                 "toggle_visible" => {
                     cfg.visible = !cfg.visible;
-                    let _ = show_hide_h.set_text(if cfg.visible { "Hide" } else { "Show" });
+                    let _ = show_hide_h.set_text(if cfg.visible {
+                        "隐藏桌宠"
+                    } else {
+                        "显示桌宠"
+                    });
                     apply_visibility(app, cfg.visible);
                     persist_and_emit(app, &cfg);
                 }

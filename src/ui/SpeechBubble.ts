@@ -1,4 +1,9 @@
-/** Crisp DOM speech bubble positioned above the pet sprite. */
+import { speechBubbleBottomPx } from "../pet/procedural/ProceduralPet";
+import { VIEW_H } from "../pet/viewport";
+
+const HEAD_GAP_PX = 28;
+
+/** Crisp DOM speech bubble positioned above the pet head. */
 export class SpeechBubble {
   private readonly el: HTMLDivElement;
   private muted = false;
@@ -9,6 +14,7 @@ export class SpeechBubble {
     this.el.className = "speech-bubble";
     this.el.setAttribute("role", "status");
     this.el.hidden = true;
+    this.el.style.bottom = `${speechBubbleBottomPx(VIEW_H, HEAD_GAP_PX)}px`;
     parent.appendChild(this.el);
   }
 

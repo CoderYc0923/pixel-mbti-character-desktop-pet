@@ -15,14 +15,15 @@
       {
         "label": "pet",
         "title": "MBTI Pet",
-        "width": 160,
-        "height": 200,
+        "width": 240,
+        "height": 280,
         "transparent": true,
         "decorations": false,
         "alwaysOnTop": true,
         "resizable": false,
         "skipTaskbar": true,
-        "shadow": false
+        "shadow": false,
+        "backgroundColor": [0, 0, 0, 0]
       }
     ],
     "security": {

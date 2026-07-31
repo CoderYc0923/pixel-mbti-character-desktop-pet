@@ -4,7 +4,9 @@ function frameFilename(action: string, index: number): string {
   return `${action}_${String(index).padStart(2, "0")}.png`;
 }
 
-/** Ordered candidates: requested frame → idle_00 → portrait. */
+/** Ordered candidates: requested frame → idle_00 → portrait.
+ * @deprecated Runtime pet uses procedural skeleton skins; kept for legacy tests / tooling.
+ */
 export function getFrameFallbackUrls(
   personality: MbtiId,
   action: string,

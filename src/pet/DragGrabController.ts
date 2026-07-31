@@ -1,4 +1,4 @@
-import type { Sprite } from "pixi.js";
+import type { Container } from "pixi.js";
 import type { MbtiId } from "../app/types";
 import type { SpeechQueue } from "../speech/SpeechQueue";
 import { pickGrab, pickRelease } from "../speech/lines";
@@ -38,15 +38,16 @@ async function createTauriDragBridge(): Promise<DragWindowBridge | null> {
           ]);
           const logical = pos.toLogical(sf);
           return { x: logical.x, y: logical.y };
-        } catch {
+        } catch (err) {
+          console.warn("drag.getLogicalPos failed", err);
           return null;
         }
       },
       async setLogicalPos(x: number, y: number) {
         try {
           await win.setPosition(new LogicalPosition(x, y));
-        } catch {
-          /* no-op outside usable Tauri window */
+        } catch (err) {
+          console.warn("drag.setLogicalPos failed", err);
         }
       },
       async getWorkAreaLogical() {
@@ -57,7 +58,8 @@ async function createTauriDragBridge(): Promise<DragWindowBridge | null> {
           const pos = monitor.workArea.position.toLogical(sf);
           const size = monitor.workArea.size.toLogical(sf);
           return { x: pos.x, y: pos.y, width: size.width, height: size.height };
-        } catch {
+        } catch (err) {
+          console.warn("drag.getWorkAreaLogical failed", err);
           return null;
         }
       },
@@ -69,7 +71,8 @@ async function createTauriDragBridge(): Promise<DragWindowBridge | null> {
           ]);
           const logical = cur.toLogical(sf);
           return { x: logical.x, y: logical.y };
-        } catch {
+        } catch (err) {
+          console.warn("drag.getCursorLogical failed", err);
           return null;
         }
       },
@@ -123,13 +126,13 @@ export class DragGrabController {
     }
   }
 
-  attach(sprite: Sprite): void {
+  attach(target: Container): void {
     if (this.attached) return;
     this.attached = true;
-    sprite.eventMode = "static";
-    sprite.cursor = "grab";
-    sprite.on("pointerdown", (e) => {
-      // Left button only — right-click is reserved for context menu.
+    target.eventMode = "static";
+    target.cursor = "grab";
+    target.on("pointerdown", (e) => {
+      // Left button only.
       if ("button" in e && e.button !== 0) return;
       this.pointerDown(e.timeStamp || this.now());
     });
@@ -139,10 +142,10 @@ export class DragGrabController {
     }
   }
 
-  detach(sprite: Sprite): void {
+  detach(target: Container): void {
     if (!this.attached) return;
     this.attached = false;
-    sprite.off("pointerdown");
+    target.off("pointerdown");
     if (typeof window !== "undefined") {
       window.removeEventListener("pointerup", this.onPointerUpBound);
       window.removeEventListener("pointercancel", this.onPointerCancelBound);
@@ -171,11 +174,11 @@ export class DragGrabController {
       this.enqueueRelease(now);
       this.pet.setState("release");
       this.releaseEndsAt = now + RELEASE_ANIM_MS;
-      this.pet.getSprite().cursor = "grab";
+      this.pet.getInteractive().cursor = "grab";
       return;
     }
     this.pet.setState(this.fsm.state);
-    this.pet.getSprite().cursor = "grab";
+    this.pet.getInteractive().cursor = "grab";
   }
 
   /** Poll grab threshold while held; finish release anim; drag window. */
@@ -191,7 +194,7 @@ export class DragGrabController {
         this.enqueueGrab(now);
         this.grabSpeechSent = true;
         this.pet.setState("grabbed");
-        this.pet.getSprite().cursor = "grabbing";
+        this.pet.getInteractive().cursor = "grabbing";
       }
       void this.dragToCursor();
     }
@@ -200,7 +203,7 @@ export class DragGrabController {
       this.releaseEndsAt = null;
       this.fsm.onReleaseAnimDone();
       this.pet.setState(this.fsm.state);
-      this.pet.getSprite().cursor = "grab";
+      this.pet.getInteractive().cursor = "grab";
     }
   }
 
