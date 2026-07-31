@@ -2,14 +2,18 @@ import type { SpeechRequest } from "../app/types";
 
 /** priority: smaller number wins (1=release … 4=chatter) */
 export class SpeechQueue {
-  current: SpeechRequest | null = null;
+  private _current: SpeechRequest | null = null;
   private endsAt = 0;
   private cooldownUntil = 0;
   private pending: SpeechRequest[] = [];
 
-  enqueue(req: SpeechRequest, now = 0): void {
-    if (this.current && req.priority < this.current.priority) {
-      this.current = req;
+  get current(): SpeechRequest | null {
+    return this._current;
+  }
+
+  enqueue(req: SpeechRequest, now: number): void {
+    if (this._current && req.priority < this._current.priority) {
+      this._current = req;
       this.endsAt = now + req.durationMs;
       this.cooldownUntil = this.endsAt + 1500;
       this.pending = this.pending.filter((p) => p.priority < req.priority);
@@ -20,14 +24,17 @@ export class SpeechQueue {
   }
 
   tick(now: number): SpeechRequest | null {
-    if (this.current && now >= this.endsAt) this.current = null;
+    if (this._current && now >= this.endsAt) this._current = null;
 
-    while (!this.current && this.pending.length) {
-      const next = this.pending.shift()!;
-      if (next.source === "chatter" && now < this.cooldownUntil) continue;
-      this.current = next;
+    if (!this._current && this.pending.length) {
+      const next = this.pending[0];
+      if (next.source === "chatter" && now < this.cooldownUntil) {
+        return null;
+      }
+      this.pending.shift();
+      this._current = next;
       this.endsAt = now + next.durationMs;
     }
-    return this.current;
+    return this._current;
   }
 }
