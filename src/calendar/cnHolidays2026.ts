@@ -42,6 +42,15 @@ export const CN_HOLIDAYS_2026 = new Set<string>([
   "2026-10-07",
 ]);
 
+/** 2026 CN makeup workdays (调休上班) on weekends. */
+export const MAKEUP_WORKDAYS_2026 = new Set<string>([
+  "2026-02-14",
+  "2026-02-28",
+  "2026-05-09",
+  "2026-09-20",
+  "2026-10-10",
+]);
+
 function formatLocalDate(date: Date): string {
   const y = date.getFullYear();
   const m = String(date.getMonth() + 1).padStart(2, "0");
@@ -55,4 +64,8 @@ export function isCnHolidayDate(iso: string): boolean {
 
 export function isCnHoliday(date: Date): boolean {
   return isCnHolidayDate(formatLocalDate(date));
+}
+
+export function isCnMakeupWorkday(date: Date): boolean {
+  return MAKEUP_WORKDAYS_2026.has(formatLocalDate(date));
 }

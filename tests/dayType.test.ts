@@ -28,4 +28,12 @@ describe("getDayType", () => {
   it("returns workday for a weekday outside holidays", () => {
     expect(getDayType(localDate("2026-10-08"))).toBe("workday");
   });
+
+  it("returns workday for 2026-02-14 (CN makeup Saturday)", () => {
+    expect(getDayType(localDate("2026-02-14"))).toBe("workday");
+  });
+
+  it("returns workday for 2026-10-10 (CN makeup Saturday)", () => {
+    expect(getDayType(localDate("2026-10-10"))).toBe("workday");
+  });
 });
