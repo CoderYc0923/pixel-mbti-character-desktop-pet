@@ -6,3 +6,43 @@ html, body, #app {
   background: transparent;
   user-select: none;
 }
+
+#app {
+  position: relative;
+}
+
+#app canvas {
+  display: block;
+  width: 160px;
+  height: 200px;
+}
+
+.speech-bubble {
+  position: absolute;
+  left: 50%;
+  bottom: 128px;
+  transform: translateX(-50%);
+  max-width: 148px;
+  padding: 6px 8px;
+  box-sizing: border-box;
+  font: 11px/1.35 "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+  color: #1a1a1a;
+  background: rgba(255, 255, 255, 0.94);
+  border: 1px solid #2a2a2a;
+  border-radius: 8px;
+  pointer-events: none;
+  white-space: pre-wrap;
+  word-break: break-word;
+  text-align: center;
+}
+
+.speech-bubble::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: -6px;
+  transform: translateX(-50%);
+  border: 6px solid transparent;
+  border-top-color: rgba(255, 255, 255, 0.94);
+  border-bottom-width: 0;
+}
