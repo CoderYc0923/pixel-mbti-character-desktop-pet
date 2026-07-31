@@ -3,7 +3,7 @@ import { SpeechQueue } from "../src/speech/SpeechQueue";
 import { startSpeechScheduler } from "../src/speech/SpeechScheduler";
 import type { AppConfig } from "../src/app/config";
 import { DEFAULT_CONFIG } from "../src/app/config";
-import type { SceneId } from "../src/app/types";
+import type { PetState, SceneId } from "../src/app/types";
 
 function makeConfig(overrides: Partial<AppConfig> = {}): AppConfig {
   return { ...DEFAULT_CONFIG, ...overrides };
@@ -23,8 +23,10 @@ describe("active window scene bridge", () => {
     match?: (title: string) => SceneId;
     pickText?: string;
     config?: AppConfig;
+    petState?: PetState;
   }) {
     const config = opts.config ?? makeConfig();
+    let petState: PetState = opts.petState ?? "idle";
     const queue = new SpeechQueue();
     const matchTitle = vi.fn(opts.match ?? (() => "coding" as SceneId));
     const pickScene = vi.fn(() => opts.pickText ?? "scene line");
@@ -36,14 +38,23 @@ describe("active window scene bridge", () => {
       getDayType: () => "workday",
       getTimeSlot: () => "morning",
       pickChatter: () => "",
-      getPetState: () => "idle",
+      getPetState: () => petState,
       random: () => 0.5,
       getActiveWindowTitle: opts.getTitle,
       matchTitle,
       pickScene,
     });
 
-    return { queue, matchTitle, pickScene, stop };
+    return {
+      queue,
+      matchTitle,
+      pickScene,
+      stop,
+      config,
+      setPetState: (s: PetState) => {
+        petState = s;
+      },
+    };
   }
 
   it("enqueues scene after title is stable for 2s", async () => {
@@ -129,5 +140,21 @@ describe("active window scene bridge", () => {
     await vi.advanceTimersByTimeAsync(5000);
     expect(pickScene).not.toHaveBeenCalled();
     expect(queue.tick(Date.now())).toBeNull();
+  });
+
+  it("does not set lastFiredTitle when muted so scene can fire later", async () => {
+    const { queue, pickScene, config } = boot({
+      getTitle: async () => "Visual Studio Code",
+      config: makeConfig({ muted: true }),
+    });
+
+    await vi.advanceTimersByTimeAsync(3000);
+    expect(pickScene).not.toHaveBeenCalled();
+    expect(queue.tick(Date.now())).toBeNull();
+
+    config.muted = false;
+    await vi.advanceTimersByTimeAsync(3000);
+    expect(pickScene).toHaveBeenCalled();
+    expect(queue.tick(Date.now())?.source).toBe("scene");
   });
 });

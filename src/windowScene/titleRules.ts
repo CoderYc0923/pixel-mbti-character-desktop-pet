@@ -10,5 +10,6 @@ export const TITLE_RULES: TitleRule[] = [
   { pattern: /chrome|edge|firefox/i, sceneId: "browser" },
   { pattern: /zoom|teams|会议/i, sceneId: "meeting" },
   { pattern: /steam|game/i, sceneId: "game" },
-  { pattern: /doc|notion|word|飞书文档/i, sceneId: "docs" },
+  // Word-boundary docs keywords; avoid matching "Docker". Chinese kept without \b.
+  { pattern: /\b(docs?|notion|word)\b|飞书文档/i, sceneId: "docs" },
 ];

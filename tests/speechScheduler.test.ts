@@ -24,6 +24,10 @@ describe("SpeechScheduler", () => {
       petState?: PetState;
       pickText?: string;
       random?: () => number;
+      now?: () => number;
+      calendarDate?: () => Date;
+      getDayType?: (date: Date) => DayType;
+      getTimeSlot?: (date: Date) => TimeSlot;
     } = {},
   ) {
     const config = overrides.config ?? makeConfig();
@@ -32,19 +36,29 @@ describe("SpeechScheduler", () => {
     const pickChatter = vi.fn(
       (_p: string, _d: DayType, _t: TimeSlot) => overrides.pickText ?? "hello",
     );
+    const getDayType = vi.fn(overrides.getDayType ?? (() => "workday" as DayType));
+    const getTimeSlot = vi.fn(overrides.getTimeSlot ?? (() => "morning" as TimeSlot));
 
     const stop = startSpeechScheduler({
       getConfig: () => config,
       queue,
-      now: () => Date.now(),
-      getDayType: () => "workday",
-      getTimeSlot: () => "morning",
+      now: overrides.now ?? (() => Date.now()),
+      calendarDate: overrides.calendarDate,
+      getDayType,
+      getTimeSlot,
       pickChatter,
       getPetState: () => petState,
       random: overrides.random ?? (() => 0.5),
     });
 
-    return { queue, pickChatter, stop, setPetState: (s: PetState) => (petState = s) };
+    return {
+      queue,
+      pickChatter,
+      getDayType,
+      getTimeSlot,
+      stop,
+      setPetState: (s: PetState) => (petState = s),
+    };
   }
 
   it("enqueues chatter after normal interval", () => {
@@ -108,5 +122,22 @@ describe("SpeechScheduler", () => {
     stop();
     vi.advanceTimersByTime(120_000);
     expect(queue.tick(120_000)).toBeNull();
+  });
+
+  it("uses wall-clock calendarDate for getDayType, not performance.now-style values", () => {
+    const wall = new Date("2026-07-31T10:00:00");
+    const { getDayType, getTimeSlot } = boot({
+      now: () => 1_234, // monotonic / performance.now-style
+      calendarDate: () => wall,
+      random: () => 0.5,
+    });
+
+    vi.advanceTimersByTime(60_000);
+
+    expect(getDayType).toHaveBeenCalled();
+    const dateArg = getDayType.mock.calls[0]![0] as Date;
+    expect(dateArg.getTime()).toBe(wall.getTime());
+    expect(dateArg.getFullYear()).toBe(2026);
+    expect(getTimeSlot).toHaveBeenCalledWith(wall);
   });
 });

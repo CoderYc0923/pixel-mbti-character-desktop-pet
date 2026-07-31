@@ -103,8 +103,12 @@ async function boot(): Promise<void> {
   }
 
   async function commitConfig(next: AppConfig): Promise<void> {
+    const ok = await saveConfig(next);
+    if (!ok) {
+      console.error("commitConfig: saveConfig failed");
+      return;
+    }
     Object.assign(config, next);
-    await saveConfig(config);
     await applyRuntime(config);
   }
 
@@ -138,6 +142,7 @@ async function boot(): Promise<void> {
     getConfig: () => config,
     queue,
     now: () => performance.now(),
+    calendarDate: () => new Date(),
     getDayType,
     getTimeSlot,
     pickChatter,

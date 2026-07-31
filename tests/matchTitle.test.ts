@@ -18,6 +18,8 @@ describe("matchTitle", () => {
     ["Microsoft Word", "docs"],
     ["飞书文档", "docs"],
     ["Google Docs", "docs"],
+    ["Docker Desktop", "unknown"],
+    ["docker", "unknown"],
     ["Calculator", "unknown"],
     ["", "unknown"],
   ] as const)("%s → %s", (title, scene) => {

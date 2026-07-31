@@ -24,7 +24,13 @@ const BASE_MS: Record<SpeechFrequency, number> = {
 export type SpeechSchedulerDeps = {
   getConfig: () => AppConfig;
   queue: SpeechQueue;
+  /** Monotonic clock for queue/debounce/FSM (e.g. performance.now). */
   now: () => number;
+  /**
+   * Wall-clock date for calendar chatter (day type / time slot).
+   * Must NOT be derived from performance.now(). Defaults to () => new Date().
+   */
+  calendarDate?: () => Date;
   getDayType: (date: Date) => DayType;
   getTimeSlot: (date: Date) => TimeSlot;
   pickChatter: (personality: MbtiId, dayType: DayType, timeSlot: TimeSlot) => string;
@@ -67,7 +73,7 @@ export function startSpeechScheduler(deps: SpeechSchedulerDeps): () => void {
     const state = deps.getPetState();
 
     if (canSpeak(config, state)) {
-      const date = new Date(now);
+      const date = (deps.calendarDate ?? (() => new Date()))();
       const text = deps.pickChatter(
         config.personality,
         deps.getDayType(date),
@@ -127,7 +133,6 @@ export function startSpeechScheduler(deps: SpeechSchedulerDeps): () => void {
       if (now - pendingSince < TITLE_DEBOUNCE_MS) return;
       if (title === lastFiredTitle) return;
 
-      lastFiredTitle = title;
       const sceneId = matchTitle(title);
       if (sceneId === "unknown") return;
 
@@ -148,6 +153,7 @@ export function startSpeechScheduler(deps: SpeechSchedulerDeps): () => void {
         },
         now,
       );
+      lastFiredTitle = title;
     } catch {
       // Permission / platform failure: degrade once, never crash.
       sceneEnabled = false;
