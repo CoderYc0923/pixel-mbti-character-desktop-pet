@@ -129,6 +129,8 @@ export class DragGrabController {
     sprite.eventMode = "static";
     sprite.cursor = "grab";
     sprite.on("pointerdown", (e) => {
+      // Left button only — right-click is reserved for context menu.
+      if ("button" in e && e.button !== 0) return;
       this.pointerDown(e.timeStamp || this.now());
     });
     if (typeof window !== "undefined") {
