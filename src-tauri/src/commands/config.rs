@@ -3,6 +3,9 @@ use std::fs;
 use tauri::{AppHandle, Manager};
 use tauri::path::BaseDirectory;
 
+const VALID_PERSONALITIES: &[&str] = &["intj", "esfp"];
+const VALID_FREQUENCIES: &[&str] = &["rare", "normal", "dense"];
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct AppConfig {
@@ -27,6 +30,18 @@ impl Default for AppConfig {
     }
 }
 
+impl AppConfig {
+    fn sanitize(mut self) -> Self {
+        if !VALID_PERSONALITIES.contains(&self.personality.as_str()) {
+            self.personality = Self::default().personality;
+        }
+        if !VALID_FREQUENCIES.contains(&self.frequency.as_str()) {
+            self.frequency = Self::default().frequency;
+        }
+        self
+    }
+}
+
 fn config_path(app: &AppHandle) -> Result<std::path::PathBuf, String> {
     app.path()
         .resolve("config.json", BaseDirectory::AppConfig)
@@ -40,7 +55,8 @@ pub fn load_config(app: AppHandle) -> Result<AppConfig, String> {
         return Ok(AppConfig::default());
     }
     let content = fs::read_to_string(&path).map_err(|e| e.to_string())?;
-    serde_json::from_str(&content).map_err(|e| e.to_string())
+    let config: AppConfig = serde_json::from_str(&content).map_err(|e| e.to_string())?;
+    Ok(config.sanitize())
 }
 
 #[tauri::command]
@@ -49,6 +65,7 @@ pub fn save_config(app: AppHandle, cfg: AppConfig) -> Result<(), String> {
     if let Some(parent) = path.parent() {
         fs::create_dir_all(parent).map_err(|e| e.to_string())?;
     }
-    let content = serde_json::to_string_pretty(&cfg).map_err(|e| e.to_string())?;
+    let sanitized = cfg.sanitize();
+    let content = serde_json::to_string_pretty(&sanitized).map_err(|e| e.to_string())?;
     fs::write(&path, content).map_err(|e| e.to_string())
 }
